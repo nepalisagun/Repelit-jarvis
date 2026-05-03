@@ -2,7 +2,7 @@
 
 ## Overview
 
-A JARVIS-inspired AI assistant interface built for Raspberry Pi 5. Features a dark, cinematic HUD-style UI with voice input, camera feed, and streaming AI responses via Ollama (Gemma 4).
+A JARVIS-inspired AI assistant interface built for Raspberry Pi 5. Features a dark, cinematic HUD-style UI with voice input, camera feed, streaming AI responses via Ollama (Gemma 4), remote access, and file-server friendly workflows.
 
 ## Stack
 
@@ -53,21 +53,34 @@ The API server connects to Ollama via these env vars:
 ## Raspberry Pi Setup
 
 1. Install Ollama: `curl -fsSL https://ollama.com/install.sh | sh`
-2. Pull Gemma 4: `ollama pull gemma3` (or whichever tag Gemma 4 uses)
+2. Pull your Gemma model: `ollama pull gemma3` (or whichever tag you use)
 3. Clone/copy this project to the Pi
 4. Run `pnpm install` and start both workflows
 5. Open browser at `http://localhost/` (or Pi's IP on your network)
 6. Allow microphone and camera permissions in the browser
 
-## Features
+## What This Pi Can Handle
 
 - **Text chat**: Type commands in the input bar
 - **Voice input**: Click the mic button — speak — JARVIS responds
 - **Voice output**: Toggle the speaker icon to have JARVIS read responses aloud
 - **Camera feed**: Live tactical HUD video feed with scanlines and crosshair overlay
 - **Vision analysis**: Click "RUN VISUAL ANALYSIS" to capture a frame and ask JARVIS what it sees
+- **Remote control hub**: Use it from Windows, Mac, or Android via the browser
+- **File server friendly workflows**: Good for simple file sharing and local utilities
 - **Streaming responses**: AI replies stream character-by-character in real time
 - **Conversation history**: Past exchanges shown in a dimmer scrollable panel
 - **System status**: Shows Ollama connection status and current model name
+
+## What to Avoid on This Pi
+
+- Full media server workloads
+- Fully autonomous stock trading
+- Heavy broker automation or unattended financial execution
+- Overloaded real-time vision pipelines with too much continuous processing
+
+## Remote Access
+
+For safe remote use, prefer a browser-based UI or SSH over the Pi on your home network/VPN. Keep the Pi focused on lightweight coordination, assistant tasks, and simple file-serving roles.
 
 See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
