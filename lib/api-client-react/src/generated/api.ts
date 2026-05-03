@@ -18,9 +18,22 @@ import type {
 
 import type {
   ChatRequest,
+  DeleteFileParams,
+  FileListResponse,
+  GetStockQuotesParams,
   HealthStatus,
   JarvisStatus,
+  ListFilesParams,
+  MarketAnalysisRequest,
   ModelsResponse,
+  RcCommand,
+  RcQueueResponse,
+  RcStatus,
+  StockQuotesResponse,
+  SuccessResponse,
+  SystemStats,
+  WatchlistRequest,
+  WatchlistResponse,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -33,7 +46,6 @@ type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 /**
- * Returns server health status
  * @summary Health check
  */
 export const getHealthCheckUrl = () => {
@@ -109,7 +121,6 @@ export function useHealthCheck<
 }
 
 /**
- * Returns whether Ollama is reachable and available models
  * @summary Get Ollama/JARVIS status
  */
 export const getGetJarvisStatusUrl = () => {
@@ -185,8 +196,7 @@ export function useGetJarvisStatus<
 }
 
 /**
- * Sends a message with optional image to Gemma via Ollama. Returns SSE stream.
- * @summary Send a chat message to JARVIS
+ * @summary Send a chat message to JARVIS (SSE streaming)
  */
 export const getSendChatMessageUrl = () => {
   return `/api/jarvis/chat`;
@@ -249,7 +259,7 @@ export type SendChatMessageMutationBody = BodyType<ChatRequest>;
 export type SendChatMessageMutationError = ErrorType<unknown>;
 
 /**
- * @summary Send a chat message to JARVIS
+ * @summary Send a chat message to JARVIS (SSE streaming)
  */
 export const useSendChatMessage = <
   TError = ErrorType<unknown>,
@@ -272,7 +282,6 @@ export const useSendChatMessage = <
 };
 
 /**
- * Returns list of models available in the local Ollama instance
  * @summary Get available Ollama models
  */
 export const getGetOllamaModelsUrl = () => {
@@ -346,3 +355,925 @@ export function useGetOllamaModels<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * CPU, memory, disk, temperature, uptime
+ * @summary Get Pi system statistics
+ */
+export const getGetSystemStatsUrl = () => {
+  return `/api/system/stats`;
+};
+
+export const getSystemStats = async (
+  options?: RequestInit,
+): Promise<SystemStats> => {
+  return customFetch<SystemStats>(getGetSystemStatsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetSystemStatsQueryKey = () => {
+  return [`/api/system/stats`] as const;
+};
+
+export const getGetSystemStatsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getSystemStats>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getSystemStats>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetSystemStatsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getSystemStats>>> = ({
+    signal,
+  }) => getSystemStats({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getSystemStats>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetSystemStatsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getSystemStats>>
+>;
+export type GetSystemStatsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get Pi system statistics
+ */
+
+export function useGetSystemStats<
+  TData = Awaited<ReturnType<typeof getSystemStats>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getSystemStats>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetSystemStatsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary List directory contents
+ */
+export const getListFilesUrl = (params?: ListFilesParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/files/list?${stringifiedParams}`
+    : `/api/files/list`;
+};
+
+export const listFiles = async (
+  params?: ListFilesParams,
+  options?: RequestInit,
+): Promise<FileListResponse> => {
+  return customFetch<FileListResponse>(getListFilesUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListFilesQueryKey = (params?: ListFilesParams) => {
+  return [`/api/files/list`, ...(params ? [params] : [])] as const;
+};
+
+export const getListFilesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listFiles>>,
+  TError = ErrorType<void>,
+>(
+  params?: ListFilesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listFiles>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListFilesQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listFiles>>> = ({
+    signal,
+  }) => listFiles(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listFiles>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListFilesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listFiles>>
+>;
+export type ListFilesQueryError = ErrorType<void>;
+
+/**
+ * @summary List directory contents
+ */
+
+export function useListFiles<
+  TData = Awaited<ReturnType<typeof listFiles>>,
+  TError = ErrorType<void>,
+>(
+  params?: ListFilesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listFiles>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListFilesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Delete a file or empty directory
+ */
+export const getDeleteFileUrl = (params: DeleteFileParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/files/delete?${stringifiedParams}`
+    : `/api/files/delete`;
+};
+
+export const deleteFile = async (
+  params: DeleteFileParams,
+  options?: RequestInit,
+): Promise<SuccessResponse> => {
+  return customFetch<SuccessResponse>(getDeleteFileUrl(params), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteFileMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteFile>>,
+    TError,
+    { params: DeleteFileParams },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteFile>>,
+  TError,
+  { params: DeleteFileParams },
+  TContext
+> => {
+  const mutationKey = ["deleteFile"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteFile>>,
+    { params: DeleteFileParams }
+  > = (props) => {
+    const { params } = props ?? {};
+
+    return deleteFile(params, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteFileMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteFile>>
+>;
+
+export type DeleteFileMutationError = ErrorType<void>;
+
+/**
+ * @summary Delete a file or empty directory
+ */
+export const useDeleteFile = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteFile>>,
+    TError,
+    { params: DeleteFileParams },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteFile>>,
+  TError,
+  { params: DeleteFileParams },
+  TContext
+> => {
+  return useMutation(getDeleteFileMutationOptions(options));
+};
+
+/**
+ * @summary Get RC vehicle connection status and last command
+ */
+export const getGetRcStatusUrl = () => {
+  return `/api/rc/status`;
+};
+
+export const getRcStatus = async (options?: RequestInit): Promise<RcStatus> => {
+  return customFetch<RcStatus>(getGetRcStatusUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetRcStatusQueryKey = () => {
+  return [`/api/rc/status`] as const;
+};
+
+export const getGetRcStatusQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRcStatus>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getRcStatus>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetRcStatusQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getRcStatus>>> = ({
+    signal,
+  }) => getRcStatus({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getRcStatus>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetRcStatusQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getRcStatus>>
+>;
+export type GetRcStatusQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get RC vehicle connection status and last command
+ */
+
+export function useGetRcStatus<
+  TData = Awaited<ReturnType<typeof getRcStatus>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getRcStatus>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetRcStatusQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Send a command to the RC vehicle
+ */
+export const getSendRcCommandUrl = () => {
+  return `/api/rc/command`;
+};
+
+export const sendRcCommand = async (
+  rcCommand: RcCommand,
+  options?: RequestInit,
+): Promise<SuccessResponse> => {
+  return customFetch<SuccessResponse>(getSendRcCommandUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(rcCommand),
+  });
+};
+
+export const getSendRcCommandMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof sendRcCommand>>,
+    TError,
+    { data: BodyType<RcCommand> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof sendRcCommand>>,
+  TError,
+  { data: BodyType<RcCommand> },
+  TContext
+> => {
+  const mutationKey = ["sendRcCommand"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof sendRcCommand>>,
+    { data: BodyType<RcCommand> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return sendRcCommand(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SendRcCommandMutationResult = NonNullable<
+  Awaited<ReturnType<typeof sendRcCommand>>
+>;
+export type SendRcCommandMutationBody = BodyType<RcCommand>;
+export type SendRcCommandMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Send a command to the RC vehicle
+ */
+export const useSendRcCommand = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof sendRcCommand>>,
+    TError,
+    { data: BodyType<RcCommand> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof sendRcCommand>>,
+  TError,
+  { data: BodyType<RcCommand> },
+  TContext
+> => {
+  return useMutation(getSendRcCommandMutationOptions(options));
+};
+
+/**
+ * @summary Poll pending RC commands (for vehicle script on Pi)
+ */
+export const getGetRcQueueUrl = () => {
+  return `/api/rc/queue`;
+};
+
+export const getRcQueue = async (
+  options?: RequestInit,
+): Promise<RcQueueResponse> => {
+  return customFetch<RcQueueResponse>(getGetRcQueueUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetRcQueueQueryKey = () => {
+  return [`/api/rc/queue`] as const;
+};
+
+export const getGetRcQueueQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRcQueue>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getRcQueue>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetRcQueueQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getRcQueue>>> = ({
+    signal,
+  }) => getRcQueue({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getRcQueue>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetRcQueueQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getRcQueue>>
+>;
+export type GetRcQueueQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Poll pending RC commands (for vehicle script on Pi)
+ */
+
+export function useGetRcQueue<
+  TData = Awaited<ReturnType<typeof getRcQueue>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getRcQueue>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetRcQueueQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Acknowledge and clear pending RC commands
+ */
+export const getAckRcCommandsUrl = () => {
+  return `/api/rc/ack`;
+};
+
+export const ackRcCommands = async (
+  options?: RequestInit,
+): Promise<SuccessResponse> => {
+  return customFetch<SuccessResponse>(getAckRcCommandsUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getAckRcCommandsMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof ackRcCommands>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof ackRcCommands>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ["ackRcCommands"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof ackRcCommands>>,
+    void
+  > = () => {
+    return ackRcCommands(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AckRcCommandsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof ackRcCommands>>
+>;
+
+export type AckRcCommandsMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Acknowledge and clear pending RC commands
+ */
+export const useAckRcCommands = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof ackRcCommands>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof ackRcCommands>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getAckRcCommandsMutationOptions(options));
+};
+
+/**
+ * @summary Get real-time stock quotes
+ */
+export const getGetStockQuotesUrl = (params: GetStockQuotesParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/stocks/quotes?${stringifiedParams}`
+    : `/api/stocks/quotes`;
+};
+
+export const getStockQuotes = async (
+  params: GetStockQuotesParams,
+  options?: RequestInit,
+): Promise<StockQuotesResponse> => {
+  return customFetch<StockQuotesResponse>(getGetStockQuotesUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetStockQuotesQueryKey = (params?: GetStockQuotesParams) => {
+  return [`/api/stocks/quotes`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetStockQuotesQueryOptions = <
+  TData = Awaited<ReturnType<typeof getStockQuotes>>,
+  TError = ErrorType<unknown>,
+>(
+  params: GetStockQuotesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getStockQuotes>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetStockQuotesQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getStockQuotes>>> = ({
+    signal,
+  }) => getStockQuotes(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getStockQuotes>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetStockQuotesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getStockQuotes>>
+>;
+export type GetStockQuotesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get real-time stock quotes
+ */
+
+export function useGetStockQuotes<
+  TData = Awaited<ReturnType<typeof getStockQuotes>>,
+  TError = ErrorType<unknown>,
+>(
+  params: GetStockQuotesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getStockQuotes>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetStockQuotesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get saved watchlist symbols
+ */
+export const getGetWatchlistUrl = () => {
+  return `/api/stocks/watchlist`;
+};
+
+export const getWatchlist = async (
+  options?: RequestInit,
+): Promise<WatchlistResponse> => {
+  return customFetch<WatchlistResponse>(getGetWatchlistUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetWatchlistQueryKey = () => {
+  return [`/api/stocks/watchlist`] as const;
+};
+
+export const getGetWatchlistQueryOptions = <
+  TData = Awaited<ReturnType<typeof getWatchlist>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getWatchlist>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetWatchlistQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getWatchlist>>> = ({
+    signal,
+  }) => getWatchlist({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getWatchlist>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetWatchlistQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getWatchlist>>
+>;
+export type GetWatchlistQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get saved watchlist symbols
+ */
+
+export function useGetWatchlist<
+  TData = Awaited<ReturnType<typeof getWatchlist>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getWatchlist>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetWatchlistQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Update the saved watchlist
+ */
+export const getUpdateWatchlistUrl = () => {
+  return `/api/stocks/watchlist`;
+};
+
+export const updateWatchlist = async (
+  watchlistRequest: WatchlistRequest,
+  options?: RequestInit,
+): Promise<WatchlistResponse> => {
+  return customFetch<WatchlistResponse>(getUpdateWatchlistUrl(), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(watchlistRequest),
+  });
+};
+
+export const getUpdateWatchlistMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateWatchlist>>,
+    TError,
+    { data: BodyType<WatchlistRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateWatchlist>>,
+  TError,
+  { data: BodyType<WatchlistRequest> },
+  TContext
+> => {
+  const mutationKey = ["updateWatchlist"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateWatchlist>>,
+    { data: BodyType<WatchlistRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return updateWatchlist(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateWatchlistMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateWatchlist>>
+>;
+export type UpdateWatchlistMutationBody = BodyType<WatchlistRequest>;
+export type UpdateWatchlistMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Update the saved watchlist
+ */
+export const useUpdateWatchlist = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateWatchlist>>,
+    TError,
+    { data: BodyType<WatchlistRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateWatchlist>>,
+  TError,
+  { data: BodyType<WatchlistRequest> },
+  TContext
+> => {
+  return useMutation(getUpdateWatchlistMutationOptions(options));
+};
+
+/**
+ * @summary Gemma analysis of market conditions (SSE streaming)
+ */
+export const getAnalyzeMarketUrl = () => {
+  return `/api/stocks/analyze`;
+};
+
+export const analyzeMarket = async (
+  marketAnalysisRequest: MarketAnalysisRequest,
+  options?: RequestInit,
+): Promise<string> => {
+  return customFetch<string>(getAnalyzeMarketUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(marketAnalysisRequest),
+  });
+};
+
+export const getAnalyzeMarketMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeMarket>>,
+    TError,
+    { data: BodyType<MarketAnalysisRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof analyzeMarket>>,
+  TError,
+  { data: BodyType<MarketAnalysisRequest> },
+  TContext
+> => {
+  const mutationKey = ["analyzeMarket"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof analyzeMarket>>,
+    { data: BodyType<MarketAnalysisRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return analyzeMarket(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AnalyzeMarketMutationResult = NonNullable<
+  Awaited<ReturnType<typeof analyzeMarket>>
+>;
+export type AnalyzeMarketMutationBody = BodyType<MarketAnalysisRequest>;
+export type AnalyzeMarketMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Gemma analysis of market conditions (SSE streaming)
+ */
+export const useAnalyzeMarket = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeMarket>>,
+    TError,
+    { data: BodyType<MarketAnalysisRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof analyzeMarket>>,
+  TError,
+  { data: BodyType<MarketAnalysisRequest> },
+  TContext
+> => {
+  return useMutation(getAnalyzeMarketMutationOptions(options));
+};

@@ -1,6 +1,5 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
   description: JARVIS AI Assistant API
@@ -12,13 +11,21 @@ tags:
     description: Health operations
   - name: jarvis
     description: JARVIS AI assistant operations
+  - name: system
+    description: System statistics
+  - name: files
+    description: File server operations
+  - name: rc
+    description: RC/Drone vehicle control
+  - name: stocks
+    description: Market intelligence
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -32,7 +39,6 @@ paths:
       operationId: getJarvisStatus
       tags: [jarvis]
       summary: Get Ollama/JARVIS status
-      description: Returns whether Ollama is reachable and available models
       responses:
         "200":
           description: Status info
@@ -45,8 +51,7 @@ paths:
     post:
       operationId: sendChatMessage
       tags: [jarvis]
-      summary: Send a chat message to JARVIS
-      description: Sends a message with optional image to Gemma via Ollama. Returns SSE stream.
+      summary: Send a chat message to JARVIS (SSE streaming)
       requestBody:
         required: true
         content:
@@ -66,7 +71,6 @@ paths:
       operationId: getOllamaModels
       tags: [jarvis]
       summary: Get available Ollama models
-      description: Returns list of models available in the local Ollama instance
       responses:
         "200":
           description: List of available models
@@ -75,6 +79,193 @@ paths:
               schema:
                 $ref: "#/components/schemas/ModelsResponse"
 
+  /system/stats:
+    get:
+      operationId: getSystemStats
+      tags: [system]
+      summary: Get Pi system statistics
+      description: CPU, memory, disk, temperature, uptime
+      responses:
+        "200":
+          description: System stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SystemStats"
+
+  /files/list:
+    get:
+      operationId: listFiles
+      tags: [files]
+      summary: List directory contents
+      parameters:
+        - name: path
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Directory path to list (default is the configured file root)
+      responses:
+        "200":
+          description: Directory listing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileListResponse"
+        "403":
+          description: Access denied (path outside allowed root)
+        "404":
+          description: Path not found
+
+  /files/delete:
+    delete:
+      operationId: deleteFile
+      tags: [files]
+      summary: Delete a file or empty directory
+      parameters:
+        - name: path
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: File deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "403":
+          description: Access denied
+
+
+  /rc/status:
+    get:
+      operationId: getRcStatus
+      tags: [rc]
+      summary: Get RC vehicle connection status and last command
+      responses:
+        "200":
+          description: RC status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RcStatus"
+
+  /rc/command:
+    post:
+      operationId: sendRcCommand
+      tags: [rc]
+      summary: Send a command to the RC vehicle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RcCommand"
+      responses:
+        "200":
+          description: Command accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /rc/queue:
+    get:
+      operationId: getRcQueue
+      tags: [rc]
+      summary: Poll pending RC commands (for vehicle script on Pi)
+      responses:
+        "200":
+          description: Pending commands
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RcQueueResponse"
+
+  /rc/ack:
+    post:
+      operationId: ackRcCommands
+      tags: [rc]
+      summary: Acknowledge and clear pending RC commands
+      responses:
+        "200":
+          description: Queue cleared
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /stocks/quotes:
+    get:
+      operationId: getStockQuotes
+      tags: [stocks]
+      summary: Get real-time stock quotes
+      parameters:
+        - name: symbols
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Comma-separated list of ticker symbols (e.g. AAPL,TSLA,NVDA)
+      responses:
+        "200":
+          description: Stock quotes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockQuotesResponse"
+
+  /stocks/watchlist:
+    get:
+      operationId: getWatchlist
+      tags: [stocks]
+      summary: Get saved watchlist symbols
+      responses:
+        "200":
+          description: Watchlist
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WatchlistResponse"
+    put:
+      operationId: updateWatchlist
+      tags: [stocks]
+      summary: Update the saved watchlist
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WatchlistRequest"
+      responses:
+        "200":
+          description: Watchlist updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WatchlistResponse"
+
+  /stocks/analyze:
+    post:
+      operationId: analyzeMarket
+      tags: [stocks]
+      summary: Gemma analysis of market conditions (SSE streaming)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MarketAnalysisRequest"
+      responses:
+        "200":
+          description: SSE stream of analysis
+          content:
+            text/event-stream:
+              schema:
+                type: string
+
 components:
   schemas:
     HealthStatus:
@@ -82,8 +273,7 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
     JarvisStatus:
       type: object
@@ -98,11 +288,7 @@ components:
             type: string
         defaultModel:
           type: string
-      required:
-        - ollamaReachable
-        - ollamaUrl
-        - models
-        - defaultModel
+      required: [ollamaReachable, ollamaUrl, models, defaultModel]
 
     ChatMessage:
       type: object
@@ -114,10 +300,7 @@ components:
           type: string
         imageBase64:
           type: string
-          description: Optional base64-encoded image for vision queries
-      required:
-        - role
-        - content
+      required: [role, content]
 
     ChatRequest:
       type: object
@@ -128,12 +311,10 @@ components:
             $ref: "#/components/schemas/ChatMessage"
         model:
           type: string
-          description: Ollama model name to use (defaults to gemma3 or configured default)
         stream:
           type: boolean
           default: true
-      required:
-        - messages
+      required: [messages]
 
     ModelsResponse:
       type: object
@@ -147,8 +328,239 @@ components:
                 type: string
               size:
                 type: number
-            required:
-              - name
-              - size
+            required: [name, size]
+      required: [models]
+
+    SystemStats:
+      type: object
+      properties:
+        cpuModel:
+          type: string
+        cpuUsagePercent:
+          type: number
+        cpuCores:
+          type: number
+        memTotalMb:
+          type: number
+        memUsedMb:
+          type: number
+        memFreeMb:
+          type: number
+        diskTotalGb:
+          type: number
+        diskUsedGb:
+          type: number
+        diskFreeGb:
+          type: number
+        cpuTempC:
+          type: number
+          description: CPU temperature in Celsius (-1 if unavailable)
+        uptimeSeconds:
+          type: number
+        platform:
+          type: string
+        hostname:
+          type: string
+        loadAvg:
+          type: array
+          items:
+            type: number
       required:
-        - models
+        - cpuModel
+        - cpuUsagePercent
+        - cpuCores
+        - memTotalMb
+        - memUsedMb
+        - memFreeMb
+        - diskTotalGb
+        - diskUsedGb
+        - diskFreeGb
+        - cpuTempC
+        - uptimeSeconds
+        - platform
+        - hostname
+        - loadAvg
+
+    FileEntry:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum: [file, directory]
+        size:
+          type: number
+        modified:
+          type: string
+        path:
+          type: string
+        extension:
+          type: string
+      required: [name, type, size, modified, path, extension]
+
+    FileListResponse:
+      type: object
+      properties:
+        path:
+          type: string
+        parent:
+          type: string
+          description: Parent directory path (empty if at root)
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/FileEntry"
+      required: [path, parent, entries]
+
+    UploadResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        filename:
+          type: string
+        path:
+          type: string
+        size:
+          type: number
+      required: [success, filename, path, size]
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required: [success, message]
+
+    RcCommand:
+      type: object
+      properties:
+        direction:
+          type: string
+          enum:
+            - forward
+            - backward
+            - left
+            - right
+            - up
+            - down
+            - rotate_left
+            - rotate_right
+            - stop
+        speed:
+          type: number
+          minimum: 0
+          maximum: 100
+          description: Speed percentage 0-100
+        durationMs:
+          type: number
+          description: Duration in ms (0 = hold until next command)
+        vehicleType:
+          type: string
+          enum: [car, drone]
+      required: [direction, speed]
+
+    RcStatus:
+      type: object
+      properties:
+        vehicleConnected:
+          type: boolean
+        vehicleType:
+          type: string
+          enum: [car, drone]
+        lastCommand:
+          $ref: "#/components/schemas/RcCommand"
+        lastCommandAt:
+          type: string
+        queueDepth:
+          type: number
+      required: [vehicleConnected, vehicleType, queueDepth]
+
+    RcQueueResponse:
+      type: object
+      properties:
+        commands:
+          type: array
+          items:
+            $ref: "#/components/schemas/RcCommand"
+      required: [commands]
+
+    StockQuote:
+      type: object
+      properties:
+        symbol:
+          type: string
+        shortName:
+          type: string
+        price:
+          type: number
+        previousClose:
+          type: number
+        change:
+          type: number
+        changePercent:
+          type: number
+        volume:
+          type: number
+        marketCap:
+          type: number
+        high52w:
+          type: number
+        low52w:
+          type: number
+        marketState:
+          type: string
+        currency:
+          type: string
+      required:
+        - symbol
+        - shortName
+        - price
+        - change
+        - changePercent
+        - marketState
+        - currency
+
+    StockQuotesResponse:
+      type: object
+      properties:
+        quotes:
+          type: array
+          items:
+            $ref: "#/components/schemas/StockQuote"
+        fetchedAt:
+          type: string
+      required: [quotes, fetchedAt]
+
+    WatchlistResponse:
+      type: object
+      properties:
+        symbols:
+          type: array
+          items:
+            type: string
+      required: [symbols]
+
+    WatchlistRequest:
+      type: object
+      properties:
+        symbols:
+          type: array
+          items:
+            type: string
+      required: [symbols]
+
+    MarketAnalysisRequest:
+      type: object
+      properties:
+        symbols:
+          type: array
+          items:
+            type: string
+        context:
+          type: string
+          description: Optional geopolitical/news context to include in analysis
+      required: [symbols]

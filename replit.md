@@ -2,7 +2,7 @@
 
 ## Overview
 
-A JARVIS-inspired AI assistant interface built for Raspberry Pi 5. Features a dark, cinematic HUD-style UI with voice input, camera feed, streaming AI responses via Ollama (Gemma 4), remote access, and file-server friendly workflows.
+A JARVIS-inspired AI assistant interface built for Raspberry Pi 5 (8GB). Features a dark navy + electric cyan HUD-style UI with voice input/output, live camera feed with vision analysis, streaming AI via Ollama/Gemma, sidebar navigation to five sections, file server, RC/drone control panel, market intelligence, and system stats. Accessible remotely from any browser.
 
 ## Stack
 
@@ -10,77 +10,85 @@ A JARVIS-inspired AI assistant interface built for Raspberry Pi 5. Features a da
 - **Node.js version**: 24
 - **Package manager**: pnpm
 - **TypeScript version**: 5.9
-- **Frontend**: React + Vite (artifacts/jarvis)
-- **API framework**: Express 5 (artifacts/api-server)
-- **Database**: PostgreSQL + Drizzle ORM (provisioned but unused for JARVIS)
-- **Validation**: Zod (`zod/v4`), `drizzle-zod`
-- **API codegen**: Orval (from OpenAPI spec)
-- **Build**: esbuild (CJS bundle)
-- **AI backend**: Ollama with Gemma 4 (runs locally on Raspberry Pi)
+- **Frontend**: React + Vite (artifacts/jarvis, port 5173)
+- **API framework**: Express 5 (artifacts/api-server, port 8080)
+- **Database**: PostgreSQL + Drizzle ORM (provisioned; unused in JARVIS)
+- **Validation**: Zod, `drizzle-zod`
+- **API codegen**: Orval (from lib/api-spec/openapi.yaml)
+- **Build**: esbuild
+- **AI backend**: Ollama with Gemma (runs locally on Pi)
 
 ## Key Commands
 
 - `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- `pnpm --filter @workspace/api-server run dev` — run API server locally
-- `pnpm --filter @workspace/jarvis run dev` — run JARVIS frontend locally
+- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas
+- `pnpm --filter @workspace/db run push` — push DB schema (dev only)
 
-## Architecture
+## Frontend Pages (artifacts/jarvis/src/pages/)
 
-### Frontend (artifacts/jarvis)
-- Single-page immersive JARVIS command center
-- Dark navy + electric cyan HUD aesthetic
-- Web Speech API for voice input (mic → text)
-- Web Speech Synthesis for voice output (text → speech, toggleable)
-- `getUserMedia` for live camera feed with tactical overlay
-- Camera capture → base64 → Gemma vision analysis
-- SSE streaming for real-time AI responses (typewriter effect)
-- Connects to API server at `/api/jarvis/chat` for streaming
+| Path | Page | Description |
+|---|---|---|
+| `/` | home.tsx | JARVIS AI chat — voice, camera, SSE streaming |
+| `/system` | system.tsx | System Monitor — CPU, RAM, disk, temp, uptime |
+| `/files` | files.tsx | File Server — browse, upload, download, delete |
+| `/controls` | controls.tsx | RC/Drone Control — D-pad, speed, car/drone modes |
+| `/market` | market.tsx | Market Intelligence — watchlist, quotes, Gemma analysis |
 
-### API Server (artifacts/api-server)
-- `GET /api/jarvis/status` — check Ollama connectivity + list models
-- `POST /api/jarvis/chat` — SSE streaming proxy to Ollama
-- `GET /api/jarvis/models` — list available Ollama models
-- `GET /api/healthz` — health check
+All pages share a collapsible left sidebar (`jarvis-layout.tsx`) with icon navigation.
 
-### Ollama Configuration
-The API server connects to Ollama via these env vars:
+## API Routes (artifacts/api-server/src/routes/)
+
+### jarvis.ts
+- `GET /api/jarvis/status` — Ollama status + model list
+- `POST /api/jarvis/chat` — SSE streaming chat proxy to Ollama
+- `GET /api/jarvis/models` — available Ollama models
+
+### system.ts
+- `GET /api/system/stats` — CPU, memory, disk, temp, uptime, loadavg
+
+### files.ts
+- `GET /api/files/list?path=` — list directory contents
+- `GET /api/files/download?path=` — download/serve a file
+- `POST /api/files/upload?path=` — upload file (multer, field: `file`)
+- `DELETE /api/files/delete?path=` — delete file or empty dir
+- Env: `FILE_ROOT` (default: `$HOME`)
+
+### rc.ts (RC/drone command relay)
+- `POST /api/rc/command` — send direction+speed command
+- `GET /api/rc/status` — queue depth, last command, vehicleConnected
+- `GET /api/rc/queue` — poll pending commands (vehicle script polls this)
+- `POST /api/rc/ack` — clear the command queue
+- Vehicle script: poll `GET /api/rc/queue` every 50-100ms, then `POST /api/rc/ack`
+
+### stocks.ts
+- `GET /api/stocks/watchlist` — saved symbols (in-memory, default: AAPL MSFT NVDA TSLA SPY)
+- `PUT /api/stocks/watchlist` — update saved symbols
+- `GET /api/stocks/quotes?symbols=AAPL,TSLA` — fetch real-time quotes (yahoo-finance2)
+- `POST /api/stocks/analyze` — SSE streaming Gemma market intelligence brief
+
+## Ollama Configuration
+
 - `OLLAMA_URL` — Ollama base URL (default: `http://localhost:11434`)
-- `OLLAMA_DEFAULT_MODEL` — default model name (default: `gemma3`)
+- `OLLAMA_DEFAULT_MODEL` — model name (default: `gemma3`)
 
 ## Raspberry Pi Setup
 
 1. Install Ollama: `curl -fsSL https://ollama.com/install.sh | sh`
-2. Pull your Gemma model: `ollama pull gemma3` (or whichever tag you use)
-3. Clone/copy this project to the Pi
-4. Run `pnpm install` and start both workflows
-5. Open browser at `http://localhost/` (or Pi's IP on your network)
-6. Allow microphone and camera permissions in the browser
+2. Pull model: `ollama pull gemma3`
+3. Clone project to Pi, run `pnpm install`
+4. Start workflows (or `pnpm --filter @workspace/api-server run dev` + `pnpm --filter @workspace/jarvis run dev`)
+5. Open browser at `http://<pi-ip>/` from any device on the network
+6. Allow microphone and camera permissions in browser
 
-## What This Pi Can Handle
+## RC Vehicle Script (Pi side)
 
-- **Text chat**: Type commands in the input bar
-- **Voice input**: Click the mic button — speak — JARVIS responds
-- **Voice output**: Toggle the speaker icon to have JARVIS read responses aloud
-- **Camera feed**: Live tactical HUD video feed with scanlines and crosshair overlay
-- **Vision analysis**: Click "RUN VISUAL ANALYSIS" to capture a frame and ask JARVIS what it sees
-- **Remote control hub**: Use it from Windows, Mac, or Android via the browser
-- **File server friendly workflows**: Good for simple file sharing and local utilities
-- **Streaming responses**: AI replies stream character-by-character in real time
-- **Conversation history**: Past exchanges shown in a dimmer scrollable panel
-- **System status**: Shows Ollama connection status and current model name
+To drive an RC car or drone from the control panel, write a Python/Node script on the Pi that:
+1. Polls `GET http://localhost/api/rc/queue` every 50-100ms
+2. For each command in the array, sends the appropriate GPIO/PWM signals
+3. Posts `POST http://localhost/api/rc/ack` to clear the queue
 
-## What to Avoid on This Pi
+## What's Out of Scope
 
-- Full media server workloads
-- Fully autonomous stock trading
-- Heavy broker automation or unattended financial execution
-- Overloaded real-time vision pipelines with too much continuous processing
-
-## Remote Access
-
-For safe remote use, prefer a browser-based UI or SSH over the Pi on your home network/VPN. Keep the Pi focused on lightweight coordination, assistant tasks, and simple file-serving roles.
-
-See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
+- Autonomous stock trading or broker integrations
+- Heavy media server workloads
+- Continuous unattended vision pipelines

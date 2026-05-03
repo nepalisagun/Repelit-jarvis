@@ -9,7 +9,6 @@ import type { ChatMessage } from "./chatMessage";
 
 export interface ChatRequest {
   messages: ChatMessage[];
-  /** Ollama model name to use (defaults to gemma3 or configured default) */
   model?: string;
   stream?: boolean;
 }

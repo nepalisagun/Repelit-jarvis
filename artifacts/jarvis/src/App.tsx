@@ -4,15 +4,26 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
+import JarvisLayout from "@/components/jarvis-layout";
+import SystemPage from "@/pages/system";
+import FilesPage from "@/pages/files";
+import ControlsPage from "@/pages/controls";
+import MarketPage from "@/pages/market";
 
 const queryClient = new QueryClient();
 
 function Router() {
   return (
-    <Switch>
-      <Route path="/" component={Home} />
-      <Route component={NotFound} />
-    </Switch>
+    <JarvisLayout>
+      <Switch>
+        <Route path="/" component={Home} />
+        <Route path="/system" component={SystemPage} />
+        <Route path="/files" component={FilesPage} />
+        <Route path="/controls" component={ControlsPage} />
+        <Route path="/market" component={MarketPage} />
+        <Route component={NotFound} />
+      </Switch>
+    </JarvisLayout>
   );
 }
 

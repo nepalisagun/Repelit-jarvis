@@ -8,7 +8,6 @@
 import * as zod from "zod";
 
 /**
- * Returns server health status
  * @summary Health check
  */
 export const HealthCheckResponse = zod.object({
@@ -16,7 +15,6 @@ export const HealthCheckResponse = zod.object({
 });
 
 /**
- * Returns whether Ollama is reachable and available models
  * @summary Get Ollama/JARVIS status
  */
 export const GetJarvisStatusResponse = zod.object({
@@ -27,8 +25,7 @@ export const GetJarvisStatusResponse = zod.object({
 });
 
 /**
- * Sends a message with optional image to Gemma via Ollama. Returns SSE stream.
- * @summary Send a chat message to JARVIS
+ * @summary Send a chat message to JARVIS (SSE streaming)
  */
 export const sendChatMessageBodyStreamDefault = true;
 
@@ -37,23 +34,14 @@ export const SendChatMessageBody = zod.object({
     zod.object({
       role: zod.enum(["user", "assistant", "system"]),
       content: zod.string(),
-      imageBase64: zod
-        .string()
-        .optional()
-        .describe("Optional base64-encoded image for vision queries"),
+      imageBase64: zod.string().optional(),
     }),
   ),
-  model: zod
-    .string()
-    .optional()
-    .describe(
-      "Ollama model name to use (defaults to gemma3 or configured default)",
-    ),
+  model: zod.string().optional(),
   stream: zod.boolean().default(sendChatMessageBodyStreamDefault),
 });
 
 /**
- * Returns list of models available in the local Ollama instance
  * @summary Get available Ollama models
  */
 export const GetOllamaModelsResponse = zod.object({
@@ -63,4 +51,237 @@ export const GetOllamaModelsResponse = zod.object({
       size: zod.number(),
     }),
   ),
+});
+
+/**
+ * CPU, memory, disk, temperature, uptime
+ * @summary Get Pi system statistics
+ */
+export const GetSystemStatsResponse = zod.object({
+  cpuModel: zod.string(),
+  cpuUsagePercent: zod.number(),
+  cpuCores: zod.number(),
+  memTotalMb: zod.number(),
+  memUsedMb: zod.number(),
+  memFreeMb: zod.number(),
+  diskTotalGb: zod.number(),
+  diskUsedGb: zod.number(),
+  diskFreeGb: zod.number(),
+  cpuTempC: zod
+    .number()
+    .describe("CPU temperature in Celsius (-1 if unavailable)"),
+  uptimeSeconds: zod.number(),
+  platform: zod.string(),
+  hostname: zod.string(),
+  loadAvg: zod.array(zod.number()),
+});
+
+/**
+ * @summary List directory contents
+ */
+export const ListFilesQueryParams = zod.object({
+  path: zod.coerce
+    .string()
+    .optional()
+    .describe("Directory path to list (default is the configured file root)"),
+});
+
+export const ListFilesResponse = zod.object({
+  path: zod.string(),
+  parent: zod.string().describe("Parent directory path (empty if at root)"),
+  entries: zod.array(
+    zod.object({
+      name: zod.string(),
+      type: zod.enum(["file", "directory"]),
+      size: zod.number(),
+      modified: zod.string(),
+      path: zod.string(),
+      extension: zod.string(),
+    }),
+  ),
+});
+
+/**
+ * @summary Delete a file or empty directory
+ */
+export const DeleteFileQueryParams = zod.object({
+  path: zod.coerce.string(),
+});
+
+export const DeleteFileResponse = zod.object({
+  success: zod.boolean(),
+  message: zod.string(),
+});
+
+/**
+ * @summary Get RC vehicle connection status and last command
+ */
+export const getRcStatusResponseLastCommandSpeedMin = 0;
+export const getRcStatusResponseLastCommandSpeedMax = 100;
+
+export const GetRcStatusResponse = zod.object({
+  vehicleConnected: zod.boolean(),
+  vehicleType: zod.enum(["car", "drone"]),
+  lastCommand: zod
+    .object({
+      direction: zod.enum([
+        "forward",
+        "backward",
+        "left",
+        "right",
+        "up",
+        "down",
+        "rotate_left",
+        "rotate_right",
+        "stop",
+      ]),
+      speed: zod
+        .number()
+        .min(getRcStatusResponseLastCommandSpeedMin)
+        .max(getRcStatusResponseLastCommandSpeedMax)
+        .describe("Speed percentage 0-100"),
+      durationMs: zod
+        .number()
+        .optional()
+        .describe("Duration in ms (0 = hold until next command)"),
+      vehicleType: zod.enum(["car", "drone"]).optional(),
+    })
+    .optional(),
+  lastCommandAt: zod.string().optional(),
+  queueDepth: zod.number(),
+});
+
+/**
+ * @summary Send a command to the RC vehicle
+ */
+export const sendRcCommandBodySpeedMin = 0;
+export const sendRcCommandBodySpeedMax = 100;
+
+export const SendRcCommandBody = zod.object({
+  direction: zod.enum([
+    "forward",
+    "backward",
+    "left",
+    "right",
+    "up",
+    "down",
+    "rotate_left",
+    "rotate_right",
+    "stop",
+  ]),
+  speed: zod
+    .number()
+    .min(sendRcCommandBodySpeedMin)
+    .max(sendRcCommandBodySpeedMax)
+    .describe("Speed percentage 0-100"),
+  durationMs: zod
+    .number()
+    .optional()
+    .describe("Duration in ms (0 = hold until next command)"),
+  vehicleType: zod.enum(["car", "drone"]).optional(),
+});
+
+export const SendRcCommandResponse = zod.object({
+  success: zod.boolean(),
+  message: zod.string(),
+});
+
+/**
+ * @summary Poll pending RC commands (for vehicle script on Pi)
+ */
+export const getRcQueueResponseCommandsItemSpeedMin = 0;
+export const getRcQueueResponseCommandsItemSpeedMax = 100;
+
+export const GetRcQueueResponse = zod.object({
+  commands: zod.array(
+    zod.object({
+      direction: zod.enum([
+        "forward",
+        "backward",
+        "left",
+        "right",
+        "up",
+        "down",
+        "rotate_left",
+        "rotate_right",
+        "stop",
+      ]),
+      speed: zod
+        .number()
+        .min(getRcQueueResponseCommandsItemSpeedMin)
+        .max(getRcQueueResponseCommandsItemSpeedMax)
+        .describe("Speed percentage 0-100"),
+      durationMs: zod
+        .number()
+        .optional()
+        .describe("Duration in ms (0 = hold until next command)"),
+      vehicleType: zod.enum(["car", "drone"]).optional(),
+    }),
+  ),
+});
+
+/**
+ * @summary Acknowledge and clear pending RC commands
+ */
+export const AckRcCommandsResponse = zod.object({
+  success: zod.boolean(),
+  message: zod.string(),
+});
+
+/**
+ * @summary Get real-time stock quotes
+ */
+export const GetStockQuotesQueryParams = zod.object({
+  symbols: zod.coerce
+    .string()
+    .describe("Comma-separated list of ticker symbols (e.g. AAPL,TSLA,NVDA)"),
+});
+
+export const GetStockQuotesResponse = zod.object({
+  quotes: zod.array(
+    zod.object({
+      symbol: zod.string(),
+      shortName: zod.string(),
+      price: zod.number(),
+      previousClose: zod.number().optional(),
+      change: zod.number(),
+      changePercent: zod.number(),
+      volume: zod.number().optional(),
+      marketCap: zod.number().optional(),
+      high52w: zod.number().optional(),
+      low52w: zod.number().optional(),
+      marketState: zod.string(),
+      currency: zod.string(),
+    }),
+  ),
+  fetchedAt: zod.string(),
+});
+
+/**
+ * @summary Get saved watchlist symbols
+ */
+export const GetWatchlistResponse = zod.object({
+  symbols: zod.array(zod.string()),
+});
+
+/**
+ * @summary Update the saved watchlist
+ */
+export const UpdateWatchlistBody = zod.object({
+  symbols: zod.array(zod.string()),
+});
+
+export const UpdateWatchlistResponse = zod.object({
+  symbols: zod.array(zod.string()),
+});
+
+/**
+ * @summary Gemma analysis of market conditions (SSE streaming)
+ */
+export const AnalyzeMarketBody = zod.object({
+  symbols: zod.array(zod.string()),
+  context: zod
+    .string()
+    .optional()
+    .describe("Optional geopolitical\/news context to include in analysis"),
 });

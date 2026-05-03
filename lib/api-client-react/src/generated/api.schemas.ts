@@ -28,13 +28,11 @@ export const ChatMessageRole = {
 export interface ChatMessage {
   role: ChatMessageRole;
   content: string;
-  /** Optional base64-encoded image for vision queries */
   imageBase64?: string;
 }
 
 export interface ChatRequest {
   messages: ChatMessage[];
-  /** Ollama model name to use (defaults to gemma3 or configured default) */
   model?: string;
   stream?: boolean;
 }
@@ -47,3 +45,164 @@ export type ModelsResponseModelsItem = {
 export interface ModelsResponse {
   models: ModelsResponseModelsItem[];
 }
+
+export interface SystemStats {
+  cpuModel: string;
+  cpuUsagePercent: number;
+  cpuCores: number;
+  memTotalMb: number;
+  memUsedMb: number;
+  memFreeMb: number;
+  diskTotalGb: number;
+  diskUsedGb: number;
+  diskFreeGb: number;
+  /** CPU temperature in Celsius (-1 if unavailable) */
+  cpuTempC: number;
+  uptimeSeconds: number;
+  platform: string;
+  hostname: string;
+  loadAvg: number[];
+}
+
+export type FileEntryType = (typeof FileEntryType)[keyof typeof FileEntryType];
+
+export const FileEntryType = {
+  file: "file",
+  directory: "directory",
+} as const;
+
+export interface FileEntry {
+  name: string;
+  type: FileEntryType;
+  size: number;
+  modified: string;
+  path: string;
+  extension: string;
+}
+
+export interface FileListResponse {
+  path: string;
+  /** Parent directory path (empty if at root) */
+  parent: string;
+  entries: FileEntry[];
+}
+
+export interface UploadResponse {
+  success: boolean;
+  filename: string;
+  path: string;
+  size: number;
+}
+
+export interface SuccessResponse {
+  success: boolean;
+  message: string;
+}
+
+export type RcCommandDirection =
+  (typeof RcCommandDirection)[keyof typeof RcCommandDirection];
+
+export const RcCommandDirection = {
+  forward: "forward",
+  backward: "backward",
+  left: "left",
+  right: "right",
+  up: "up",
+  down: "down",
+  rotate_left: "rotate_left",
+  rotate_right: "rotate_right",
+  stop: "stop",
+} as const;
+
+export type RcCommandVehicleType =
+  (typeof RcCommandVehicleType)[keyof typeof RcCommandVehicleType];
+
+export const RcCommandVehicleType = {
+  car: "car",
+  drone: "drone",
+} as const;
+
+export interface RcCommand {
+  direction: RcCommandDirection;
+  /**
+   * Speed percentage 0-100
+   * @minimum 0
+   * @maximum 100
+   */
+  speed: number;
+  /** Duration in ms (0 = hold until next command) */
+  durationMs?: number;
+  vehicleType?: RcCommandVehicleType;
+}
+
+export type RcStatusVehicleType =
+  (typeof RcStatusVehicleType)[keyof typeof RcStatusVehicleType];
+
+export const RcStatusVehicleType = {
+  car: "car",
+  drone: "drone",
+} as const;
+
+export interface RcStatus {
+  vehicleConnected: boolean;
+  vehicleType: RcStatusVehicleType;
+  lastCommand?: RcCommand;
+  lastCommandAt?: string;
+  queueDepth: number;
+}
+
+export interface RcQueueResponse {
+  commands: RcCommand[];
+}
+
+export interface StockQuote {
+  symbol: string;
+  shortName: string;
+  price: number;
+  previousClose?: number;
+  change: number;
+  changePercent: number;
+  volume?: number;
+  marketCap?: number;
+  high52w?: number;
+  low52w?: number;
+  marketState: string;
+  currency: string;
+}
+
+export interface StockQuotesResponse {
+  quotes: StockQuote[];
+  fetchedAt: string;
+}
+
+export interface WatchlistResponse {
+  symbols: string[];
+}
+
+export interface WatchlistRequest {
+  symbols: string[];
+}
+
+export interface MarketAnalysisRequest {
+  symbols: string[];
+  /** Optional geopolitical/news context to include in analysis */
+  context?: string;
+}
+
+export type ListFilesParams = {
+  /**
+   * Directory path to list (default is the configured file root)
+   */
+  path?: string;
+};
+
+export type DeleteFileParams = {
+  path: string;
+};
+
+export type GetStockQuotesParams = {
+  /**
+   * Comma-separated list of ticker symbols (e.g. AAPL,TSLA,NVDA)
+   */
+  symbols: string;
+};

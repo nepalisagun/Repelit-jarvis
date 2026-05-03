@@ -10,6 +10,5 @@ import type { ChatMessageRole } from "./chatMessageRole";
 export interface ChatMessage {
   role: ChatMessageRole;
   content: string;
-  /** Optional base64-encoded image for vision queries */
   imageBase64?: string;
 }
