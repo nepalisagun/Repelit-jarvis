@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { MessageSquare, Monitor, FolderOpen, Gamepad2, TrendingUp } from "lucide-react";
+import { MessageSquare, Monitor, FolderOpen, Gamepad2, TrendingUp, BookOpen } from "lucide-react";
 import { useGetSystemStats, useGetJarvisStatus } from "@workspace/api-client-react";
 
 interface JarvisLayoutProps {
@@ -19,6 +19,7 @@ export default function JarvisLayout({ children }: JarvisLayoutProps) {
     { href: "/files", icon: FolderOpen, label: "FILES" },
     { href: "/controls", icon: Gamepad2, label: "CONTROLS" },
     { href: "/market", icon: TrendingUp, label: "MARKET" },
+    { href: "/docs", icon: BookOpen, label: "DOCS" },
   ];
 
   return (

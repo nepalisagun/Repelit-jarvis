@@ -9,6 +9,7 @@ import SystemPage from "@/pages/system";
 import FilesPage from "@/pages/files";
 import ControlsPage from "@/pages/controls";
 import MarketPage from "@/pages/market";
+import DocsPage from "@/pages/docs";
 
 const queryClient = new QueryClient();
 
@@ -21,6 +22,7 @@ function Router() {
         <Route path="/files" component={FilesPage} />
         <Route path="/controls" component={ControlsPage} />
         <Route path="/market" component={MarketPage} />
+        <Route path="/docs" component={DocsPage} />
         <Route component={NotFound} />
       </Switch>
     </JarvisLayout>
