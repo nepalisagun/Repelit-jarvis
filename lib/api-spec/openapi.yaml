@@ -3,13 +3,15 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: JARVIS AI Assistant API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: jarvis
+    description: JARVIS AI assistant operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /jarvis/status:
+    get:
+      operationId: getJarvisStatus
+      tags: [jarvis]
+      summary: Get Ollama/JARVIS status
+      description: Returns whether Ollama is reachable and available models
+      responses:
+        "200":
+          description: Status info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JarvisStatus"
+
+  /jarvis/chat:
+    post:
+      operationId: sendChatMessage
+      tags: [jarvis]
+      summary: Send a chat message to JARVIS
+      description: Sends a message with optional image to Gemma via Ollama. Returns SSE stream.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatRequest"
+      responses:
+        "200":
+          description: SSE stream of chat response chunks
+          content:
+            text/event-stream:
+              schema:
+                type: string
+
+  /jarvis/models:
+    get:
+      operationId: getOllamaModels
+      tags: [jarvis]
+      summary: Get available Ollama models
+      description: Returns list of models available in the local Ollama instance
+      responses:
+        "200":
+          description: List of available models
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelsResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +85,70 @@ components:
       required:
         - status
 
+    JarvisStatus:
+      type: object
+      properties:
+        ollamaReachable:
+          type: boolean
+        ollamaUrl:
+          type: string
+        models:
+          type: array
+          items:
+            type: string
+        defaultModel:
+          type: string
+      required:
+        - ollamaReachable
+        - ollamaUrl
+        - models
+        - defaultModel
+
+    ChatMessage:
+      type: object
+      properties:
+        role:
+          type: string
+          enum: [user, assistant, system]
+        content:
+          type: string
+        imageBase64:
+          type: string
+          description: Optional base64-encoded image for vision queries
+      required:
+        - role
+        - content
+
+    ChatRequest:
+      type: object
+      properties:
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatMessage"
+        model:
+          type: string
+          description: Ollama model name to use (defaults to gemma3 or configured default)
+        stream:
+          type: boolean
+          default: true
+      required:
+        - messages
+
+    ModelsResponse:
+      type: object
+      properties:
+        models:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              size:
+                type: number
+            required:
+              - name
+              - size
+      required:
+        - models
