@@ -79,4 +79,21 @@ router.get("/system/stats", (_req, res) => {
   res.json(data);
 });
 
+router.get("/system/config", (_req, res) => {
+  res.json({
+    ollamaUrl: process.env["OLLAMA_URL"] ?? "http://localhost:11434",
+    defaultModel: process.env["OLLAMA_DEFAULT_MODEL"] ?? "gemma3",
+    fileRoot: process.env["FILE_ROOT"] ?? process.env["HOME"] ?? "/home/pi",
+    nodeEnv: process.env["NODE_ENV"] ?? "development",
+    hostname: os.hostname(),
+    platform: os.platform(),
+    networkInterfaces: Object.entries(os.networkInterfaces())
+      .flatMap(([iface, addrs]) =>
+        (addrs ?? [])
+          .filter(a => a.family === "IPv4" && !a.internal)
+          .map(a => ({ iface, address: a.address }))
+      ),
+  });
+});
+
 export default router;

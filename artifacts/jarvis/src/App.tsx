@@ -10,6 +10,11 @@ import FilesPage from "@/pages/files";
 import ControlsPage from "@/pages/controls";
 import MarketPage from "@/pages/market";
 import DocsPage from "@/pages/docs";
+import PrintPage from "@/pages/print";
+import ModelsPage from "@/pages/models";
+import GpioPage from "@/pages/gpio";
+import ScriptsPage from "@/pages/scripts";
+import SettingsPage from "@/pages/settings";
 
 const queryClient = new QueryClient();
 
@@ -22,6 +27,11 @@ function Router() {
         <Route path="/files" component={FilesPage} />
         <Route path="/controls" component={ControlsPage} />
         <Route path="/market" component={MarketPage} />
+        <Route path="/models" component={ModelsPage} />
+        <Route path="/gpio" component={GpioPage} />
+        <Route path="/scripts" component={ScriptsPage} />
+        <Route path="/settings" component={SettingsPage} />
+        <Route path="/print" component={PrintPage} />
         <Route path="/docs" component={DocsPage} />
         <Route component={NotFound} />
       </Switch>

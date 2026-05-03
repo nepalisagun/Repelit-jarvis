@@ -219,4 +219,86 @@ router.post("/jarvis/chat", async (req: Request, res: Response) => {
   }
 });
 
+router.post("/jarvis/models/pull", async (req: Request, res: Response) => {
+  const { model } = req.body as { model?: string };
+  if (!model || typeof model !== "string" || !model.trim()) {
+    res.status(400).json({ error: "model name required" });
+    return;
+  }
+  const ollamaUrl = getOllamaUrl();
+
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Connection", "keep-alive");
+  res.setHeader("X-Accel-Buffering", "no");
+  res.flushHeaders();
+
+  try {
+    const ollamaResponse = await fetch(`${ollamaUrl}/api/pull`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: model.trim(), stream: true }),
+      signal: AbortSignal.timeout(600000),
+    });
+
+    if (!ollamaResponse.ok || !ollamaResponse.body) {
+      const errText = await ollamaResponse.text().catch(() => "Connection failed");
+      res.write(`data: ${JSON.stringify({ error: errText })}\n\n`);
+      res.end();
+      return;
+    }
+
+    const reader = ollamaResponse.body.getReader();
+    const decoder = new TextDecoder();
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const chunk = decoder.decode(value, { stream: true });
+      const lines = chunk.split("\n").filter((l) => l.trim());
+      for (const line of lines) {
+        try {
+          const parsed = JSON.parse(line) as Record<string, unknown>;
+          res.write(`data: ${JSON.stringify(parsed)}\n\n`);
+        } catch { /* skip */ }
+      }
+    }
+    res.write(`data: [DONE]\n\n`);
+    res.end();
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unknown error";
+    res.write(`data: ${JSON.stringify({ error: message })}\n\n`);
+    res.end();
+  }
+});
+
+router.delete("/jarvis/models/:name", async (req: Request, res: Response) => {
+  const { name } = req.params as { name: string };
+  if (!name) {
+    res.status(400).json({ error: "model name required" });
+    return;
+  }
+  const ollamaUrl = getOllamaUrl();
+
+  try {
+    const ollamaResponse = await fetch(`${ollamaUrl}/api/delete`, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+      signal: AbortSignal.timeout(15000),
+    });
+
+    if (!ollamaResponse.ok) {
+      const errText = await ollamaResponse.text();
+      res.status(502).json({ error: errText });
+      return;
+    }
+
+    res.json({ success: true, deleted: name });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unknown error";
+    res.status(500).json({ error: message });
+  }
+});
+
 export default router;
