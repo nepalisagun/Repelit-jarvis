@@ -664,6 +664,13 @@ board.sendCMD(8, MultiWii.SET_RAW_RC, [1500, 1500, 1500, 1200, 1000, 1000, 1000,
             "GrabCAD — parametric CAD files if you want to modify dimensions in FreeCAD or Fusion 360",
           ]} />
 
+          <H3>JARVIS starter mount download</H3>
+          <P>A printable OpenSCAD project is included at <Code>public/stl/k1c-pi-camera-mount.scad</Code>. Open it in OpenSCAD, render with F6, then export STL for the K1C.</P>
+          <CodeBlock>{`open public/stl/k1c-pi-camera-mount.scad
+# or in OpenSCAD: File -> Open
+# then F6 -> Export -> Export as STL`}</CodeBlock>
+          <Note>This starter mount is a compact Pi 5 tray with a camera arm. It is intentionally conservative and easy to print with Hyper PLA on the K1C.</Note>
+
           <H3>Recommended slicer</H3>
           <P>Use <strong>Creality Print 5</strong> (official, pre-tuned for K1C) or <strong>Orca Slicer</strong> (open-source, excellent calibration tools). Orca Slicer's built-in pressure advance calibration print is particularly useful for dialing in Hyper PLA at high speeds.</P>
         </div>
